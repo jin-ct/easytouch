@@ -2,6 +2,7 @@
 #define WECHATAUTOCLOSE_H
 
 #include <QObject>
+#include <QProcess>
 
 class WeChatAutoClose : public QObject
 {
@@ -9,7 +10,13 @@ class WeChatAutoClose : public QObject
 public:
     explicit WeChatAutoClose(QObject *parent = nullptr);
 
+    void checkToClose();
+
 signals:
+
+private:
+    bool processHasVisibleWindow(const wchar_t *processName);
+    QProcess process;
 };
 
 #endif // WECHATAUTOCLOSE_H

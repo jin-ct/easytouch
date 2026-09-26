@@ -24,6 +24,7 @@ void GlobalManager::handleConfigChanged()
     switchFun(windowFocusHelper, ConfigManager::instance->settings->get("WindowFocusHelper.Enable").toBool());
     switchFun(launchingHelper, ConfigManager::instance->settings->get("LaunchingHelper.Enable").toBool());
     switchFun(weChatOcrOptimize, ConfigManager::instance->settings->get("WeChatOptimize.OcrDisableHelper.Enable").toBool());
+    switchFun(weChatAutoClose, ConfigManager::instance->settings->get("WeChatOptimize.AutoStopExe.Enable").toBool());
 }
 
 template<typename T>
