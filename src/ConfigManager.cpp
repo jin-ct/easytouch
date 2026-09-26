@@ -41,6 +41,7 @@ ConfigManager::ConfigManager(QObject *parent)
     registerConfig("RandomGenerator.minNum", 1, memory);
     registerConfig("RandomGenerator.maxNum", 100, memory);
     registerConfig("ConfigFileManager.isLoadOldFile", false, memory);
+    registerConfig("WeChatHelper.isAutoClosed", false, memory);
 
     // 屏幕移位功能数据保存
     screenMovement = new ConfigFileManager("data/screenMovement.json", this);
@@ -52,6 +53,7 @@ ConfigManager::ConfigManager(QObject *parent)
     handleConfigLoad(launchingHelperCfg);
     registerConfig("Apps", QVariantList(), launchingHelperCfg);
     registerConfig("OnlyManualAddition", false, launchingHelperCfg);
+    registerConfig("AutoCloseDelayMs", 15000, launchingHelperCfg);
 
     // 兼容旧配置文件
     connect(this, &ConfigManager::allConfigLoaded, this, [=](){

@@ -71,6 +71,9 @@ ApplicationWindow {
         if (Config.settings.data.AutoUpdate)
             Global.updateHelper.checkForUpdates("jin-ct", "easytouch")
 
+        // 自动关闭已弃用功能
+        autoCloseUnusedFunction()
+
         console.log("windowsCompleted")
     }
 
@@ -122,4 +125,13 @@ ApplicationWindow {
     }
 
     // =================== 窗口（结束） ===================
+
+    function autoCloseUnusedFunction() {
+        if (!Config.memory.get("WeChatHelper.isAutoClosed")) {
+            if (Config.settings.get("WeChatTouchHelper.Enable")) {
+                Config.settings.set("WeChatTouchHelper.Enable", false)
+                Config.memory.set("WeChatHelper.isAutoClosed", true)
+            }
+        }
+    }
 }

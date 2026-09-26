@@ -169,7 +169,7 @@ Window {
 
         Timer {
             id: autoDestroyedTimer
-            interval: win.manualDuration === 0 ? 15000 : win.manualDuration
+            interval: win.manualDuration === 0 ? Config.launchingHelperCfg.get("AutoCloseDelayMs") : win.manualDuration
             onTriggered: {
                 aboutDestroyed()
                 floatingTips.opacity = 0;
