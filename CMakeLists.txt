@@ -80,6 +80,8 @@ qt_add_qml_module(appeasytouch
     SOURCES src/functions/WindowFocusHelper.h src/functions/WindowFocusHelper.cpp
     SOURCES src/functions/ScreenMovement.h src/functions/ScreenMovement.cpp
     SOURCES src/functions/LaunchingHelper.h src/functions/LaunchingHelper.cpp
+    SOURCES src/functions/WeChatOcrOptimize.h src/functions/WeChatOcrOptimize.cpp
+    SOURCES src/functions/WeChatAutoClose.h src/functions/WeChatAutoClose.cpp
     QML_FILES Main.qml
     QML_FILES qml/connections/Connect_Notification.qml
     QML_FILES qml/connections/Connect_UpdateHelper.qml

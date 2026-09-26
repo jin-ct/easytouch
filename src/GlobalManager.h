@@ -12,6 +12,7 @@
 #include "functions/WeChatHelper.h"
 #include "functions/WindowFocusHelper.h"
 #include "functions/LaunchingHelper.h"
+#include "functions/WeChatOcrOptimize.h"
 
 class GlobalManager : public QObject
 {
@@ -26,6 +27,7 @@ class GlobalManager : public QObject
     Q_PROPERTY(WeChatHelper* weChatHelper MEMBER weChatHelper NOTIFY funSwitched)
     Q_PROPERTY(WindowFocusHelper* windowFocusHelper MEMBER windowFocusHelper NOTIFY funSwitched)
     Q_PROPERTY(LaunchingHelper* launchingHelper MEMBER launchingHelper NOTIFY funSwitched)
+    Q_PROPERTY(WeChatOcrOptimize* weChatOcrOptimize MEMBER weChatOcrOptimize NOTIFY funSwitched)
 public:
     explicit GlobalManager(QObject *parent = nullptr);
 
@@ -53,7 +55,7 @@ private:
     WeChatHelper* weChatHelper{};
     WindowFocusHelper* windowFocusHelper{};
     LaunchingHelper* launchingHelper{};
-
+    WeChatOcrOptimize* weChatOcrOptimize{};
 };
 
 #endif // GLOBALMANAGER_H
