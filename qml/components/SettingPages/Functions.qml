@@ -89,6 +89,17 @@ FluScrollablePage{
                         moreSettingsDialog.open()
                     }
                 }
+                FluIconButton {
+                    iconSource: FluentIcons.Settings
+                    iconSize: 15
+                    FluTooltip {
+                        visible: parent.hovered
+                        text: qsTr("更多设置")
+                    }
+                    onClicked: {
+                        moreSettingsDialog.open()
+                    }
+                }
                 FluFilledButton{
                     text: qsTr("添加新进程")
                     onClicked: {
