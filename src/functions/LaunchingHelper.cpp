@@ -9,6 +9,7 @@
 #include <commoncontrols.h>
 #include <winternl.h>
 #include <QCursor>
+#include <QThreadPool>
 #include "../components/QmlImageProvider.h"
 #include "../components/MouseHook.h"
 #include "../ConfigManager.h"
@@ -469,7 +470,7 @@ LaunchingHelper::LaunchingHelper(QObject *parent)
     });
 
     // 加载软件信息列表
-    loadAppList();
+    loadAppListAsyn();
 
     monitorThread.start();
     emit loaded();
@@ -494,13 +495,13 @@ void LaunchingHelper::disableHelperForItem(const QVariant &exeName)
 void LaunchingHelper::switchHelperForItem(const QVariant &exeName, bool enable)
 {
     appList[exeName.toString()].enableHelper = enable;
-    saveAppList();
+    saveAppListAsyn();
 }
 
 void LaunchingHelper::deleteItem(const QString &exeName)
 {
     appList.remove(exeName);
-    saveAppList();
+    saveAppListAsyn();
 }
 
 void LaunchingHelper::setItem(const QString &exeName, const QString &appName, bool enableHelper, int manualDuration, const QString &exePath)
@@ -557,8 +558,22 @@ void LaunchingHelper::saveAppList()
     ConfigManager::instance->launchingHelperCfg->writeConfigFile();
 }
 
+void LaunchingHelper::loadAppListAsyn()
+{
+    QThreadPool::globalInstance()->start([this](){
+        loadAppList();
+    });
+}
+
+void LaunchingHelper::saveAppListAsyn()
+{
+    QThreadPool::globalInstance()->start([this](){
+        saveAppList();
+    });
+}
+
 void LaunchingHelper::addAppItem(const QString &exeName, const AppInfoItem &item)
 {
     appList[exeName] = item;
-    saveAppList();
+    saveAppListAsyn();
 }

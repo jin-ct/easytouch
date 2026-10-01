@@ -109,6 +109,8 @@ signals:
 private:
     void loadAppList();
     void saveAppList();
+    void loadAppListAsyn();
+    void saveAppListAsyn();
     void addAppItem(const QString &exeName, const AppInfoItem &item);
 
     QThread monitorThread;

@@ -51,6 +51,14 @@ FluScrollablePage{
 
             property var appList: Config.launchingHelperCfg.data.Apps
             property var showList: appList
+            property string filterText: ""
+            onAppListChanged: filter()
+            function filter() {
+                showList = appList.filter(function(item) {
+                    return item.exeName.toLowerCase().includes(filterText)
+                        || item.appName.toLowerCase().includes(filterText)
+                })
+            }
 
             FluText {
                 text: qsTr("已监测的进程")
@@ -66,10 +74,8 @@ FluScrollablePage{
                     placeholderText: qsTr("搜索进程名称")
                     iconSource: FluentIcons.Search
                     onTextChanged: {
-                        launchingHelperSubItem.showList = launchingHelperSubItem.appList.filter(function(item) {
-                            return item.exeName.toLowerCase().includes(text)
-                                || item.appName.toLowerCase().includes(text)
-                        })
+                        launchingHelperSubItem.filterText = text
+                        launchingHelperSubItem.filter()
                     }
                 }
                 FluIconButton {
@@ -120,7 +126,11 @@ FluScrollablePage{
                                     checked: itemData.enableHelper
                                     onCheckedChanged: {
                                         if (checked !== itemData.enableHelper) {
-                                            Global.launchingHelper.switchHelperForItem(itemData.exeName, checked)
+                                            if (Global.launchingHelper) {
+                                                Global.launchingHelper.switchHelperForItem(itemData.exeName, checked)
+                                            } else {
+                                                showWarning(qsTr("请先启用功能"))
+                                            }
                                         }
                                     }
                                 }
@@ -268,9 +278,12 @@ FluScrollablePage{
                 showWarning(qsTr("请输入进程名称"))
                 return
             }
-            Global.launchingHelper.setItem(params.exeName, params.appName, params.enableHelper, params.manualDuration, params.exePath)
+            if (Global.launchingHelper)
+                Global.launchingHelper.setItem(params.exeName, params.appName, params.enableHelper, params.manualDuration, params.exePath)
+            else
+                showWarning(qsTr("请先启用功能"))
+            launchingHelperEditDialog.close()
             params.reset()
-            launchingHelperDeleteDialog.close()
         }
         neutralText: qsTr("删除该项")
         onNeutralClicked: {
@@ -290,7 +303,8 @@ FluScrollablePage{
             }
         }
         onPositiveClicked: {
-            Global.launchingHelper.deleteItem(params.exeName)
+            if (Global.launchingHelper)
+                Global.launchingHelper.deleteItem(params.exeName)
             params.reset()
             console.log("LaunchingHelper:", params.exeName, "deleted")
         }
