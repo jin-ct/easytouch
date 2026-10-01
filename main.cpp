@@ -21,6 +21,8 @@
 #include "src/functions/WindowFocusHelper.h"
 #include "src/functions/ScreenMovement.h"
 #include "src/functions/LaunchingHelper.h"
+#include "src/functions/WeChatOcrOptimize.h"
+#include "src/functions/WeChatAutoClose.h"
 
 #include "src/GlobalManager.h"
 #include "src/ConfigManager.h"
@@ -80,6 +82,8 @@ int main(int argc, char *argv[])
     qmlRegisterType<WindowFocusHelper>("Functions", 1, 0, "WindowFocusHelper");
     qmlRegisterType<ScreenMovement>("Functions", 1, 0, "ScreenMovement");
     qmlRegisterType<LaunchingHelper>("Functions", 1, 0, "LaunchingHelper");
+    qmlRegisterType<WeChatOcrOptimize>("Functions", 1, 0, "WeChatOcrOptimize");
+    qmlRegisterType<WeChatAutoClose>("Functions", 1, 0, "WeChatAutoClose");
 
     // Qml单例注册及初始化
     qmlRegisterSingletonType<GlobalManager>(

@@ -80,6 +80,8 @@ qt_add_qml_module(appeasytouch
     SOURCES src/functions/WindowFocusHelper.h src/functions/WindowFocusHelper.cpp
     SOURCES src/functions/ScreenMovement.h src/functions/ScreenMovement.cpp
     SOURCES src/functions/LaunchingHelper.h src/functions/LaunchingHelper.cpp
+    SOURCES src/functions/WeChatOcrOptimize.h src/functions/WeChatOcrOptimize.cpp
+    SOURCES src/functions/WeChatAutoClose.h src/functions/WeChatAutoClose.cpp
     QML_FILES Main.qml
     QML_FILES qml/connections/Connect_Notification.qml
     QML_FILES qml/connections/Connect_UpdateHelper.qml
@@ -114,11 +116,16 @@ qt_add_qml_module(appeasytouch
     QML_FILES qml/components/SettingPages/ToolBar.qml
     QML_FILES qml/components/SettingPages/Functions.qml
     QML_FILES qml/components/SettingPages/Advanced.qml
+<<<<<<< HEAD
     QML_FILES qml/components/SettingPages/TouchPromote.qml
     QML_FILES qml/components/SettingPages/Components/WindowStyleSelectItem.qml
     QML_FILES qml/components/SettingPages/Components/TouchPromoteRuleList.qml
     QML_FILES qml/components/SettingPages/Components/TouchPromoteRuleEditor.qml
     QML_FILES qml/components/SettingPages/Components/WindowPicker.qml
+=======
+    QML_FILES qml/components/SettingPages/Special/WeixinOptimize.qml
+    QML_FILES qml/components/SettingPages/Special/ExplorerOptimize.qml
+>>>>>>> main
     RESOURCES qtquickcontrols2.conf
     RESOURCES app.rc.in
     QML_FILES Splash.qml

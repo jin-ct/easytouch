@@ -49,14 +49,14 @@ FluWindow {
                 navigationView.push(url)
             }
         }
-        FluPaneItem{
-            title: qsTr("触控优化")
-            icon: FluentIcons.Touch
-            url: "qrc:/qt/qml/easytouch/qml/components/SettingPages/TouchPromote.qml"
-            onTap:{
-                navigationView.push(url)
-            }
-        }
+        // FluPaneItem{
+        //     title: qsTr("触控优化")
+        //     icon: FluentIcons.Touch
+        //     url: "qrc:/qt/qml/easytouch/qml/components/SettingPages/TouchPromote.qml"
+        //     onTap:{
+        //         navigationView.push(url)
+        //     }
+        // }
         FluPaneItem{
             title: qsTr("工具栏")
             icon: FluentIcons.HolePunchLandscapeRight
@@ -71,6 +71,25 @@ FluWindow {
             url: "qrc:/qt/qml/easytouch/qml/components/SettingPages/Functions.qml"
             onTap:{
                 navigationView.push(url)
+            }
+        }
+        FluPaneItemExpander{
+            title: qsTr("专项优化")
+            icon: FluentIcons.Bookmarks
+
+            FluPaneItem{
+                title: qsTr("微信")
+                url: "qrc:/qt/qml/easytouch/qml/components/SettingPages/Special/WeixinOptimize.qml"
+                onTap:{
+                    navigationView.push(url)
+                }
+            }
+            FluPaneItem{
+                title: qsTr("资源管理器")
+                url: "qrc:/qt/qml/easytouch/qml/components/SettingPages/Special/ExplorerOptimize.qml"
+                onTap:{
+                    navigationView.push(url)
+                }
             }
         }
         FluPaneItem{

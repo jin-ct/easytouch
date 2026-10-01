@@ -7,7 +7,7 @@ import "../Control"
 
 FluScrollablePage{
     id: root
-    title: qsTr("触控优化功能")
+    title: qsTr("辅助功能")
 
     SettingItem {
         title: "发送“打开U盘”通知"
@@ -70,6 +70,17 @@ FluScrollablePage{
                             return item.exeName.toLowerCase().includes(text)
                                 || item.appName.toLowerCase().includes(text)
                         })
+                    }
+                }
+                FluIconButton {
+                    iconSource: FluentIcons.Settings
+                    iconSize: 15
+                    FluTooltip {
+                        visible: parent.hovered
+                        text: qsTr("更多设置")
+                    }
+                    onClicked: {
+                        moreSettingsDialog.open()
                     }
                 }
                 FluFilledButton{
@@ -137,40 +148,6 @@ FluScrollablePage{
                 textColor: FluTheme.fontTertiaryColor
             }
         }
-    }
-    SettingItem {
-        title: "微信触控优化"
-        iconSource: FluentIcons.TiltDown
-        description: "针对微信4.x不支持触控问题优化（微信窗口顶置时失效，可用于临时关闭）"
-        controlDelegate:
-            FluToggleSwitch {
-                Layout.alignment: Qt.AlignVCenter
-                checked: Config.settings.data.WeChatTouchHelper.Enable
-                onCheckedChanged: {
-                    if (checked !== Config.settings.data.WeChatTouchHelper.Enable)
-                        Config.settings.set("WeChatTouchHelper.Enable", checked)
-                }
-                onClicked: {
-                    console.log("SettingChanged: (WeChatTouchHelper.Enable)checked=", checked)
-                }
-            }
-    }
-    SettingItem {
-        title: "窗口焦点助手"
-        iconSource: FluentIcons.Favicon
-        description: "保障新窗口获取焦点 (该功能Bug较多，不建议使用该功能)"
-        controlDelegate:
-            FluToggleSwitch {
-                Layout.alignment: Qt.AlignVCenter
-                checked: Config.settings.data.WindowFocusHelper.Enable
-                onCheckedChanged: {
-                    if (checked !== Config.settings.data.WindowFocusHelper.Enable)
-                        Config.settings.set("WindowFocusHelper.Enable", checked)
-                }
-                onClicked: {
-                    console.log("SettingChanged: (WindowFocusHelper.Enable)checked=", checked)
-                }
-            }
     }
 
     FluContentDialog {
@@ -319,6 +296,38 @@ FluScrollablePage{
         }
         onNegativeClicked: {
             params.reset()
+        }
+    }
+    FluContentDialog {
+        id: moreSettingsDialog
+        title: qsTr("更多设置")
+        property int autoCloseDelayMs: Config.launchingHelperCfg.data.AutoCloseDelayMs
+        contentDelegate: Component {
+            ColumnLayout {
+                spacing: 12
+                anchors.left: parent.left
+                anchors.leftMargin: 20
+                anchors.right: parent.right
+                anchors.rightMargin: 20
+
+                RowLayout {
+                    spacing: 10
+                    FluText { text: qsTr("最长显示时间"); }
+                    FluTextBox {
+                        placeholderText: qsTr("单位: 毫秒(ms)")
+                        inputMethodHints: Qt.ImhDigitsOnly
+                        validator: IntValidator { bottom: 0; top: 99999 }
+                        text: moreSettingsDialog.autoCloseDelayMs
+                        onTextEdited: moreSettingsDialog.autoCloseDelayMs = Number(text)
+                    }
+                }
+
+                Rectangle {width: 0; height: 6}
+            }
+        }
+        onPositiveClicked: {
+            Config.launchingHelperCfg.set("AutoCloseDelayMs", autoCloseDelayMs)
+            console.log("Config.launchingHelperCfg.AutoCloseDelayMs Changed")
         }
     }
 }
