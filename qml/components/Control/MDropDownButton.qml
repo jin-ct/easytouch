@@ -6,13 +6,13 @@ import FluentUI
 
 FluButton {
     id: control
+    property bool isShowDownIcon: true
     property alias menuModal: menu.modal
     property alias menu: menu
     default property alias menuContentItem: menu.contentItem
-    rightPadding:35
-    verticalPadding: 0
-    horizontalPadding:12
+    rightPadding: isShowDownIcon ? 35 : horizontalPadding
     FluIcon{
+        visible: isShowDownIcon
         iconSource:FluentIcons.ChevronDown
         iconSize: 15
         anchors{
@@ -27,15 +27,7 @@ FluButton {
         property var window: Window.window
     }
     onClicked: {
-        var pos = control.mapToItem(null, 0, 0)
-        var containerHeight = menu.count*36
-        if(d.window.height>pos.y+control.height+containerHeight){
-            menu.y = control.height
-        }else if(pos.y>containerHeight){
-            menu.y = -containerHeight
-        }else{
-            menu.y = d.window.height-(pos.y+containerHeight)
-        }
+        menu.y = control.height
         menu.open()
     }
     FluMenu{

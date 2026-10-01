@@ -10,6 +10,13 @@ MDropDownButton {
     property var selectedFlags: []
     property int windowStyle: 0
     readonly property int windowStyleCount: selectedFlags.length
+    // 防止 selectedFlags 与 windowStyle 互相赋值时反复触发
+    property bool styleSyncing: false
+
+    onWindowStyleChanged: syncSelectionFromWindowStyle()
+    onSelectedFlagsChanged: syncWindowStyleFromSelection()
+    Component.onCompleted: syncSelectionFromWindowStyle()
+
     contentItem: FluText {
         text: qsTr("已选 ") + root.windowStyleCount + qsTr(" 项")
         horizontalAlignment: Text.AlignLeft
@@ -118,12 +125,44 @@ MDropDownButton {
         return false
     }
 
-    function rebuildWindowStyleFromSelection(selectedFlags) {
+    function windowStyleFromFlags(selectedFlags) {
         var style = 0
         for (var i = 0; i < selectedFlags.length; i++)
             style = style | selectedFlags[i]
         // 归一为 int32，与 QML property int 一致
-        root.windowStyle = style | 0
+        return style | 0
+    }
+
+    // 按位掩码还原勾选项：按定义表顺序贪心匹配，保证 windowStyle 与勾选项可逆
+    function windowStyleFlags(style) {
+        var flags = []
+        var table = getWindowStyleFlags()
+        var remain = style >>> 0
+        for (var i = 0; i < table.length; i++) {
+            var value = table[i].value
+            var mask = value >>> 0
+            if (mask !== 0 && ((remain & mask) >>> 0) === mask) {
+                flags.push(value | 0)
+                remain = (remain & ~mask) >>> 0
+            }
+        }
+        return flags
+    }
+
+    function syncSelectionFromWindowStyle() {
+        if (root.styleSyncing)
+            return
+        root.styleSyncing = true
+        root.selectedFlags = windowStyleFlags(root.windowStyle)
+        root.styleSyncing = false
+    }
+
+    function syncWindowStyleFromSelection() {
+        if (root.styleSyncing)
+            return
+        root.styleSyncing = true
+        root.windowStyle = windowStyleFromFlags(root.selectedFlags)
+        root.styleSyncing = false
     }
 
     function toggleWindowStyleFlag(value) {
@@ -139,8 +178,8 @@ MDropDownButton {
         }
         if (!found)
             next.push(value | 0)
+        // selectedFlags 变化后会通过 onSelectedFlagsChanged 重算 windowStyle
         root.selectedFlags = next
-        rebuildWindowStyleFromSelection(next)
     }
 
     function clearWindowStyleSelection() {

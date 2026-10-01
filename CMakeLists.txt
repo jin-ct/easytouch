@@ -107,6 +107,8 @@ qt_add_qml_module(appeasytouch
     QML_FILES qml/components/Control/ExpandedItem.qml
     QML_FILES qml/components/Control/MDropDownButton.qml
     QML_FILES qml/components/Control/ShowMoreItem.qml
+    QML_FILES qml/components/Control/MScrollablePage.qml
+    QML_FILES qml/components/Control/KeyCollector.qml
     QML_FILES qml/components/SettingPages/Basic.qml
     QML_FILES qml/components/SettingPages/About.qml
     QML_FILES qml/components/SettingPages/ToolBar.qml
@@ -116,6 +118,7 @@ qt_add_qml_module(appeasytouch
     QML_FILES qml/components/SettingPages/Components/WindowStyleSelectItem.qml
     QML_FILES qml/components/SettingPages/Components/TouchPromoteRuleList.qml
     QML_FILES qml/components/SettingPages/Components/TouchPromoteRuleEditor.qml
+    QML_FILES qml/components/SettingPages/Components/WindowPicker.qml
     RESOURCES qtquickcontrols2.conf
     RESOURCES app.rc.in
     QML_FILES Splash.qml

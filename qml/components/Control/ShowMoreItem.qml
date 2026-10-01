@@ -6,7 +6,8 @@ import FluentUI
 Item {
     id: root
     implicitHeight: (show ? content.implicitHeight : 0) + btn.implicitHeight
-    implicitWidth: Math.max(content.implicitWidth, btn.implicitHeight)
+    implicitWidth: Math.max(content.implicitWidth, btn.implicitWidth)
+    clip: true
 
     property string btnText: qsTr("显示更多")
     property string btnExpandedText: qsTr("收起")
@@ -39,6 +40,7 @@ Item {
             left: parent.left
             right: parent.right
             bottom: btn.top
+            bottomMargin: show ? 8 : 0
         }
         active: show
         sourceComponent: root.contentItem

@@ -6,6 +6,7 @@
 #include <QRect>
 #include <QMutex>
 #include <QTimer>
+#include <QVariant>
 #include <dwmapi.h>
 #include <psapi.h>
 #include <cstdio>
@@ -72,6 +73,7 @@ public:
 
 signals:
     void topWindowChanged(WindowInfo window);
+    void topWindowChangedQml(QVariant window);
 
 private:
     QThread workerThread{};

@@ -14,167 +14,7 @@ MScrollablePage {
         xyThreshold: 12,
     })
 
-    property var data: [
-        {
-            name: "XX窗口优化",
-            enable: true,
-            exeName: "app.exe",
-            windowTitle: "",
-            windowClass: "",
-            windowStyle: 0,
-            customArgs: {
-                xyThreshold: 12,
-                topMargin: 0,
-                leftMargin: 0,
-                rightMargin: 0,
-                bottomMargin: 0
-            },
-            rules: [
-                {
-                    id: 1,
-                    operation: 0,
-                    operationText: "上下滑动",
-                    arguments: { flip: false },
-                    variables: ["up", "down", "dx", "dy", "dt"],
-                    actions: [
-                        {
-                            id: 1,
-                            action: 0,
-                            actionText: "鼠标滚轮",
-                            priority: 10,
-                            executionTiming: 0,
-                            requirements: [
-                                { variable: "up", logic: 0, value: "" }
-                            ],
-                            arguments: {
-                                enableInertia: true,
-                                deltaScale: 3,
-                                deltaMax: 360,
-                                velocityThresholdMin: 1.2,
-                                velocityThresholdMax: 360,
-                                maxVelocityScale: 0.95,
-                                velocityScale: 0.9,
-                                velocityScaleInterval: 12
-                            }
-                        },
-                        {
-                            id: 2,
-                            action: 1,
-                            actionText: "模拟键盘",
-                            priority: 10,
-                            executionTiming: 0,
-                            requirements: [
-                                { variable: "up", logic: 0, value: "" }
-                            ],
-                            arguments: {
-                                keys: [Qt.Key_Control, Qt.Key_Right],
-                                longPress: false
-                            }
-                        },
-                        {
-                            id: 3,
-                            action: 2,
-                            actionText: "鼠标点击",
-                            priority: 10,
-                            executionTiming: 0,
-                            requirements: [],
-                            arguments: {
-                                key: Qt.LeftButton,
-                                longPress: false,
-                                doubleClick: false,
-                                relativePoint: { x: 0.0, y: 0.0 },
-                                windowPoint: { x: 0, y: 0 },
-                                screenPoint: { x: 0, y: 0 }
-                            }
-                        },
-                        {
-                            id: 4,
-                            action: 3,
-                            actionText: "调用外部链接",
-                            priority: 10,
-                            executionTiming: 0,
-                            requirements: [],
-                            arguments: { url: "" }
-                        }
-                    ]
-                },
-                {
-                    id: 2,
-                    operation: 1,
-                    operationText: "左右滑动",
-                    arguments: { flip: false },
-                    variables: ["left", "right", "dx", "dy", "dt"],
-                    actions: [
-                        {
-                            id: 1,
-                            action: 2,
-                            actionText: "鼠标点击",
-                            priority: 10,
-                            executionTiming: 0,
-                            requirements: [],
-                            arguments: {
-                                key: Qt.LeftButton,
-                                longPress: false,
-                                doubleClick: false,
-                                relativePoint: { x: 0.0, y: 0.0 },
-                                windowPoint: { x: 0, y: 0 },
-                                screenPoint: { x: 0, y: 0 }
-                            }
-                        }
-                    ]
-                },
-                {
-                    id: 3,
-                    operation: 2,
-                    operationText: "双指捏合",
-                    arguments: { closeOnly: false, awayOnly: false },
-                    variables: [],
-                    actions: [
-                        {
-                            id: 1,
-                            action: 2,
-                            actionText: "鼠标点击",
-                            priority: 10,
-                            executionTiming: 0,
-                            requirements: [],
-                            arguments: {
-                                key: Qt.LeftButton,
-                                longPress: false,
-                                doubleClick: false,
-                                relativePoint: { x: 0.0, y: 0.0 },
-                                windowPoint: { x: 0, y: 0 },
-                                screenPoint: { x: 0, y: 0 }
-                            }
-                        }
-                    ]
-                },
-                {
-                    id: 4,
-                    operation: 3,
-                    operationText: "(多指)单击",
-                    arguments: { fingersNum: 2, maxDistance: 60 },
-                    variables: [],
-                    actions: []
-                },
-                {
-                    id: 5,
-                    operation: 4,
-                    operationText: "(多指)双击",
-                    arguments: { fingersNum: 1, maxDistance: 60 },
-                    variables: [],
-                    actions: []
-                },
-                {
-                    id: 6,
-                    operation: 5,
-                    operationText: "(多指)长按",
-                    arguments: { fingersNum: 1, maxDistance: 60, minDuration: 200 },
-                    variables: [],
-                    actions: []
-                }
-            ]
-        },
-    ]
+    property var data: []
 
     property int rulesTick: 0
     property bool scrollToBottomPending: false
@@ -187,13 +27,61 @@ MScrollablePage {
         return JSON.parse(JSON.stringify(obj))
     }
 
-    function copyItem(index) {
+    function itemAt(index) {
         if (index < 0 || index >= root.data.length)
+            return null
+        return root.data[index]
+    }
+
+    function makeDefaultCustomArgs() {
+        return {
+            xyThreshold: root.dataDefaults.xyThreshold,
+            topMargin: 0,
+            leftMargin: 0,
+            rightMargin: 0,
+            bottomMargin: 0
+        }
+    }
+
+    function createRule(name, windowInfo) {
+        var info = windowInfo || {}
+        return {
+            name: name,
+            enable: true,
+            exeName: info.exeName || "",
+            windowTitle: info.title || "",
+            windowClass: info.className || "",
+            windowStyle: info.style | 0,
+            customArgs: makeDefaultCustomArgs(),
+            rules: []
+        }
+    }
+
+    function applyWindowInfoToRule(index, windowInfo) {
+        var rule = itemAt(index)
+        if (!rule || !windowInfo)
             return
-        var copy = cloneObject(data[index])
-        data.push(copy)
-        data = data
-        scrollToBottom()
+        rule.exeName = windowInfo.exeName || ""
+        rule.windowTitle = windowInfo.title || ""
+        rule.windowClass = windowInfo.className || ""
+        rule.windowStyle = windowInfo.style | 0
+        console.log("TouchPromote: window picked for rule", index, rule.exeName, rule.windowTitle, rule.windowClass, rule.windowStyle)
+        // 重建委托会销毁 WindowPicker 自身，延后到事件循环里执行
+        Qt.callLater(function () {
+            root.refreshItems()
+        })
+    }
+
+    function copyItem(index) {
+        var source = itemAt(index)
+        if (!source)
+            return
+        root.data.push(cloneObject(source))
+        // 重建委托会销毁复制按钮自身，延后到事件循环里执行
+        Qt.callLater(function () {
+            root.refreshItems()
+            root.scrollToBottom()
+        })
     }
 
     function scrollToBottom() {
@@ -206,10 +94,21 @@ MScrollablePage {
         flickable.contentY = Math.max(0, flickable.contentHeight - flickable.height)
     }
 
+    // root.data 是普通数组，没有变更通知，统一通过重建委托刷新视图
+    function refreshItems() {
+        rules_repeater.model = null
+        rules_repeater.model = root.data.length
+        bumpRulesTick()
+    }
+
     Timer {
         id: scrollToBottomDebounce
         interval: 120
-        onTriggered: scrollToBottomPending = false
+        onTriggered: {
+            if (scrollToBottomPending)
+                applyScrollToBottom()
+            scrollToBottomPending = false
+        }
     }
 
     RowLayout {
@@ -243,9 +142,61 @@ MScrollablePage {
             spacing: 6
             FluFilledButton {
                 text: qsTr("新建规则")
+                onClicked: {
+                    newRuleDialog.reset()
+                    newRuleDialog.open()
+                }
             }
             FluButton {
                 text: qsTr("导入规则")
+            }
+            Item {
+                id: configFile_controls
+                property bool isShow: false
+                implicitHeight: configFile_controls_container.childrenRect.height
+                implicitWidth: isShow ? configFile_controls_container.childrenRect.width : 0
+                clip: true
+                RowLayout {
+                    id: configFile_controls_container
+                    spacing: 6
+                    FluComboBox {
+                        implicitWidth: 70
+                        textRole: "text"
+                        valueRole: "value"
+                        model: configFile_model
+                        currentIndex: 0
+                        onActivated: {
+                        }
+                        ListModel { id: configFile_model }
+                    }
+                    FluIconButton {
+                        iconSource: FluentIcons.FileExplorer
+                        iconSize: 15
+                        FluTooltip {
+                            visible: parent.hovered
+                            text: qsTr("显示配置文件目录")
+                            delay: 200
+                        }
+                        onClicked: {
+                            Qt.openUrlExternally(appDir + "/config/rules")
+                        }
+                    }
+                }
+                Behavior on implicitWidth {
+                    NumberAnimation { duration: 88 }
+                }
+            }
+            FluIconButton {
+                iconSource: configFile_controls.isShow ? FluentIcons.ChevronRight : FluentIcons.More
+                iconSize: 15
+                FluTooltip {
+                    visible: parent.hovered
+                    text: qsTr("配置文件选项")
+                    delay: 200
+                }
+                onClicked: {
+                    configFile_controls.isShow = !configFile_controls.isShow
+                }
             }
         }
     }
@@ -256,7 +207,7 @@ MScrollablePage {
             required property int index
             property var mData: root.data[index]
             title: mData.name
-            expand: true
+            expand: false
             iconSource: FluentIcons.TiltDown
             controlDelegate:
                 FluToggleSwitch {
@@ -292,6 +243,13 @@ MScrollablePage {
                             if (text === "" && !focus) {
                                 showWarning(qsTr("请输入规则名称"))
                                 parent.forceActiveFocus()
+                            } else {
+                                root.data = root.data
+                            }
+                        }
+                        onEditingFinished: {
+                            if (text !== "") {
+                                root.data = root.data
                             }
                         }
                         FluText {
@@ -369,8 +327,13 @@ MScrollablePage {
                         }
                         WindowStyleSelectItem {
                             id: input_windowStyle
-                            windowStyle: mData.windowStyle
-                            onWindowChanged: root.data[index].windowStyle = windowStyle
+                            windowStyle: mData.windowStyle | 0
+                            onWindowStyleChanged: {
+                                var item = root.itemAt(index)
+                                if (!item || item.windowStyle === windowStyle)
+                                    return
+                                item.windowStyle = windowStyle
+                            }
                         }
                     }
                     RowLayout {
@@ -411,8 +374,10 @@ MScrollablePage {
                                 copyItem(index)
                             }
                         }
-                        FluButton {
-                            text: qsTr("选择窗口")
+                        WindowPicker {
+                            onWindowPicked: {
+                                root.applyWindowInfoToRule(index, root.cloneObject(windowInfo))
+                            }
                         }
                         FluFilledButton {
                             text: qsTr("编辑规则")
@@ -435,7 +400,7 @@ MScrollablePage {
                         title: qsTr("触摸事件")
                         model: {
                             var tick = root.rulesTick
-                            return mData.rules
+                            return mData.rules || []
                         }
                         textRole: "operationText"
                         Layout.fillWidth: true
@@ -456,6 +421,8 @@ MScrollablePage {
                         title: eventID === 0 ? qsTr("执行动作") : qsTr("执行动作 (事件") + eventID + ")"
                         model: {
                             var tick = root.rulesTick
+                            if (!mData.rules || !mData.rules[eventID - 1])
+                                return []
                             return mData.rules[eventID - 1].actions
                         }
                         textRole: "actionText"
@@ -476,7 +443,8 @@ MScrollablePage {
         }
     }
     Repeater {
-        model: root.data
+        id: rules_repeater
+        model: root.data.length
         delegate: itemComponent
     }
     FluContentDialog {
@@ -500,6 +468,7 @@ MScrollablePage {
             if (itemIndex < 0 || itemIndex >= root.data.length)
                 return
             root.data.splice(itemIndex, 1)
+            refreshItems()
             console.log("TouchPromote: rule deleted", itemIndex)
         }
     }
@@ -598,9 +567,86 @@ MScrollablePage {
         onPositiveClicked: {
             if (itemIndex < 0 || itemIndex >= root.data.length)
                 return
-            root.data.splice(itemIndex, 1)
-            console.log("TouchPromote: rule deleted", itemIndex)
+            console.log("TouchPromote: advanced settings updated", itemIndex)
         }
+    }
+    FluContentDialog {
+        id: newRuleDialog
+        title: qsTr("新建规则")
+        property string ruleName: ""
+        property var windowInfo: null
+        readonly property bool hasWindowInfo: windowInfo !== null
+        function reset() {
+            ruleName = ""
+            windowInfo = null
+        }
+        contentDelegate: Component {
+            ColumnLayout {
+                spacing: 12
+                anchors.left: parent.left
+                anchors.leftMargin: 20
+                anchors.right: parent.right
+                anchors.rightMargin: 20
+
+                ColumnLayout {
+                    spacing: 4
+                    Layout.fillWidth: true
+                    FluText {
+                        text: qsTr("*规则名称")
+                    }
+                    FluTextBox {
+                        id: textBox_newRuleName
+                        Layout.preferredWidth: 320
+                        placeholderText: qsTr("请输入规则名称")
+                        text: newRuleDialog.ruleName
+                        activeFocusOnTab: true
+                        onTextEdited: newRuleDialog.ruleName = text
+                    }
+                }
+
+                ColumnLayout {
+                    spacing: 4
+                    Layout.fillWidth: true
+                    FluText {
+                        text: qsTr("目标窗口")
+                    }
+                    RowLayout {
+                        spacing: 10
+                        FluTextBox {
+                            Layout.preferredWidth: 220
+                            readOnly: true
+                            placeholderText: qsTr("未选择窗口")
+                            text: newRuleDialog.hasWindowInfo
+                                  ? (newRuleDialog.windowInfo.title ||
+                                     newRuleDialog.windowInfo.exeName ||
+                                     newRuleDialog.windowInfo.className ||
+                                     newRuleDialog.windowInfo.style || "")
+                                  : ""
+                        }
+                        WindowPicker {
+                            onWindowPicked: {
+                                newRuleDialog.windowInfo = root.cloneObject(windowInfo)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        onPositiveClicked: {
+            var newName = newRuleDialog.ruleName.trim()
+            if (newName === "") {
+                showWarning(qsTr("请输入规则名称"))
+                Qt.callLater(function () {
+                    newRuleDialog.open()
+                })
+                return
+            }
+            root.data.push(root.createRule(newName, newRuleDialog.windowInfo))
+            root.refreshItems()
+            root.scrollToBottom()
+            console.log("TouchPromote: Added a new rule", newName)
+        }
+
     }
     TouchPromoteRuleEditor {
         id: ruleEditor

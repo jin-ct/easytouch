@@ -311,31 +311,13 @@ void WeChatHelper::startInertia()
 
 void WeChatHelper::sendWheelViaMouseInput(int delta)
 {
-    POINT targetPt = m_lastWheelScreenPt;
-
-    // 如果还没有记录过滚轮位置，则优先使用微信客户端区域中心，其次使用当前鼠标位置
-    if (targetPt.x == 0 && targetPt.y == 0) {
-        RECT rect = {};
-        if (getWeChatClientRectInScreen(&rect)) {
-            targetPt.x = (rect.left + rect.right) / 2;
-            targetPt.y = (rect.top + rect.bottom) / 2;
-        } else {
-            GetCursorPos(&targetPt);
-        }
-        m_lastWheelScreenPt = targetPt;
-    }
-
-    // 移动系统光标到目标位置，让 SendInput 生成的 WM_MOUSEWHEEL 以该点为落脚
-    updateHole(m_overlay, targetPt);
-    SetCursorPos(targetPt.x, targetPt.y);
-
     INPUT input = {};
     input.type = INPUT_MOUSE;
     input.mi.dwFlags = MOUSEEVENTF_WHEEL;
     input.mi.mouseData = delta;
     input.mi.dwExtraInfo = GetMessageExtraInfo();
 
-    SendInput(1, &input, sizeof(INPUT));qDebug() << delta << targetPt.x << targetPt.y;
+    SendInput(1, &input, sizeof(INPUT));
 }
 
 LRESULT CALLBACK WeChatHelper::overlayWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
@@ -400,6 +382,14 @@ LRESULT CALLBACK WeChatHelper::overlayWndProc(HWND hwnd, UINT msg, WPARAM wParam
                         self->m_state = InputState::TouchScroll;
                         // 以滑动起点作为滚轮落脚点（并贯穿惯性），避免落脚点跟随手指漂移
                         self->m_lastWheelScreenPt = { self->m_touchStartX, self->m_touchStartY };
+                        POINT targetPt = self->m_lastWheelScreenPt;
+                        // 如果还没有记录过滚轮位置，则使用当前鼠标位置
+                        if (targetPt.x == 0 && targetPt.y == 0) {
+                            GetCursorPos(&targetPt);
+                        }
+                        // 移动系统光标到目标位置
+                        SetCursorPos(targetPt.x, targetPt.y);
+                        self->updateHole(self->m_overlay, targetPt);
                     } else {
                         self->m_state = InputState::TouchDrag;
                         self->updateHole(self->m_overlay, pi.ptPixelLocationRaw);
@@ -446,7 +436,6 @@ LRESULT CALLBACK WeChatHelper::overlayWndProc(HWND hwnd, UINT msg, WPARAM wParam
             self->m_longPressTimer.stop();
             if (self->m_state == InputState::TouchScroll) {
                 self->startInertia();
-                SetCursorPos(0, 0);
             }
             else if (self->m_state == InputState::TouchDrag) {
                 INPUT inputs[1] = {};

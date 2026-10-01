@@ -16,6 +16,18 @@ WindowMonitor::WindowMonitor()
     connect(worker, &WindowMonitorWorker::topWindowChanged, this, &WindowMonitor::topWindowChanged);
     connect(&workerThread, &QThread::started, worker, &WindowMonitorWorker::process, Qt::QueuedConnection);
     workerThread.start();
+
+    connect(this, &WindowMonitor::topWindowChanged, this, [this](const WindowInfo &window){
+        QVariantMap map;
+        map["title"] = window.title;
+        map["exeName"] = window.exeName;
+        map["exePath"] = window.exePath;
+        map["title"] = window.title;
+        map["size"] = window.size;
+        map["className"] = QString::fromStdWString(window.className);
+        map["style"] = QVariant::fromValue<quint32>(window.style);
+        emit topWindowChangedQml(map);
+    });
 }
 
 WindowMonitor::~WindowMonitor()
@@ -161,6 +173,11 @@ bool WindowMonitorWorker::IsActivatableAppWindow(HWND hwnd)
     wchar_t title[512] = {};
     GetWindowTextW(hwnd, title, static_cast<int>(std::size(title)));
     if (title[0] == L'\0' && !(exStyle & WS_EX_APPWINDOW)) {
+        return false;
+    }
+
+    // 置顶窗口排除
+    if (exStyle & WS_EX_TOPMOST) {
         return false;
     }
 

@@ -70,6 +70,7 @@ int main(int argc, char *argv[])
     qmlRegisterType<FileHelper>("Functions", 1, 0, "FileHelper");
     qmlRegisterType<MouseHook>("Functions", 1, 0, "MouseHook");
     qmlRegisterType<QmlImageProvider>("Functions", 1, 0, "QmlImageProvider");
+    qmlRegisterType<WindowMonitor>("Functions", 1, 0, "WindowMonitor");
     qmlRegisterType<ConfigFileManager>("Functions", 1, 0, "ConfigFileManager");
     qmlRegisterType<CircularReveal>("Functions", 1, 0, "CircularReveal");
     qmlRegisterType<FileWatcher>("Functions", 1, 0, "FileWatcher");
@@ -109,8 +110,9 @@ int main(int argc, char *argv[])
     // Qml图像 Provider
     engine.addImageProvider(QLatin1String("MImage"), QmlImageProvider::instance());
 
-    // 暴露程序目录至Qml
+    // 暴露程序目录和程序名称至Qml
     engine.rootContext()->setContextProperty("appDir", qApp->applicationDirPath());
+    engine.rootContext()->setContextProperty("appExeName", QFileInfo(qApp->applicationFilePath()).fileName());
 
     QObject::connect(
         &engine,
