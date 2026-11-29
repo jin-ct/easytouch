@@ -16,7 +16,10 @@ namespace {
 const char kScriptSubDir[] = "assets/script";
 const char kDisableScriptName[] = "disable_wechat_ocr.bat";
 const char kRestoreScriptName[] = "restore_wechat_ocr.bat";
+const char kHiddenLauncherName[] = "run_hidden.vbs";
 const char kTaskName[] = "EasyTouch_WeChatOcrDisable";
+const char kTaskLauncherVersion[] = "vbs-1";
+const char kTaskLauncherMarkerName[] = ".wechat_ocr_task_vbs";
 // 单个外部程序（脚本 / schtasks）的最长等待时间
 const DWORD kProcessTimeoutMs = 120000;
 
@@ -153,6 +156,21 @@ set "LOGLINE=[%DATE% %TIME%] %~1"
 exit /b 0
 )BAT";
 
+// 通过隐藏窗口的 VBS 启动批处理；任务计划程序只启动 GUI 子系统的 wscript.exe
+const char kHiddenLauncher[] = R"VBS(Option Explicit
+If WScript.Arguments.Count <> 1 Then WScript.Quit 2
+
+Dim scriptPath, fileSystem, shell, command, exitCode
+scriptPath = WScript.Arguments(0)
+Set fileSystem = CreateObject("Scripting.FileSystemObject")
+If Not fileSystem.FileExists(scriptPath) Then WScript.Quit 2
+
+Set shell = CreateObject("WScript.Shell")
+command = "cmd.exe /D /S /C " & Chr(34) & Chr(34) & scriptPath & Chr(34) & Chr(34)
+exitCode = shell.Run(command, 0, True)
+WScript.Quit exitCode
+)VBS";
+
 QString scriptDirPath()
 {
     return QDir::toNativeSeparators(
@@ -169,9 +187,27 @@ QString restoreScriptPath()
     return QDir(scriptDirPath()).filePath(QString::fromLatin1(kRestoreScriptName));
 }
 
+QString hiddenLauncherPath()
+{
+    return QDir(scriptDirPath()).filePath(QString::fromLatin1(kHiddenLauncherName));
+}
+
 QString taskName()
 {
     return QString::fromLatin1(kTaskName);
+}
+
+QString taskLauncherMarkerPath()
+{
+    return QDir(scriptDirPath()).filePath(QString::fromLatin1(kTaskLauncherMarkerName));
+}
+
+QString taskLauncherFingerprint()
+{
+    return QStringLiteral("%1\r\n%2\r\n%3\r\n")
+        .arg(QString::fromLatin1(kTaskLauncherVersion),
+             QDir::toNativeSeparators(hiddenLauncherPath()),
+             QDir::toNativeSeparators(disableScriptPath()));
 }
 
 // 批处理文件使用 CRLF 换行
@@ -206,6 +242,23 @@ QString quoteArgument(const QString &argument)
     return result;
 }
 
+bool taskLauncherMarkerMatches()
+{
+    QFile marker(taskLauncherMarkerPath());
+    if (!marker.open(QIODevice::ReadOnly))
+        return false;
+    return marker.readAll() == taskLauncherFingerprint().toUtf8();
+}
+
+bool writeTaskLauncherMarker()
+{
+    QFile marker(taskLauncherMarkerPath());
+    if (!marker.open(QIODevice::WriteOnly | QIODevice::Truncate))
+        return false;
+    const QByteArray data = taskLauncherFingerprint().toUtf8();
+    return marker.write(data) == data.size();
+}
+
 // 获取系统目录下的可执行文件（如 schtasks.exe），避免依赖 PATH
 QString systemExecutable(const QString &fileName)
 {
@@ -214,6 +267,15 @@ QString systemExecutable(const QString &fileName)
     if (length == 0 || length >= MAX_PATH)
         return fileName;
     return QDir(QString::fromWCharArray(buffer, static_cast<int>(length))).filePath(fileName);
+}
+
+QString taskLauncherCommand()
+{
+    return quoteArgument(systemExecutable(QStringLiteral("wscript.exe")))
+           + QStringLiteral(" //B //NoLogo ")
+           + quoteArgument(QDir::toNativeSeparators(hiddenLauncherPath()))
+           + QLatin1Char(' ')
+           + quoteArgument(QDir::toNativeSeparators(disableScriptPath()));
 }
 
 } // namespace
@@ -234,6 +296,7 @@ void WeChatOcrOptimize::writeScripts()
     }
     writeScriptIfMissing(disableScriptPath(), scriptBytes(kDisableScript));
     writeScriptIfMissing(restoreScriptPath(), scriptBytes(kRestoreScript));
+    writeScriptIfMissing(hiddenLauncherPath(), scriptBytes(kHiddenLauncher));
 }
 
 bool WeChatOcrOptimize::writeScriptIfMissing(const QString &filePath, const QByteArray &data)
@@ -335,11 +398,18 @@ bool WeChatOcrOptimize::createLogonTask()
     QThreadPool::globalInstance()->start([guard]() {
         bool success = true;
         if (taskExists()) {
-            qInfo() << "WeChatOcrOptimize: 登录任务计划已存在，跳过创建" << taskName();
+            if (taskLauncherMarkerMatches()) {
+                qInfo() << "WeChatOcrOptimize: 登录任务计划已使用 VBS 隐藏启动" << taskName();
+            } else {
+                // 旧版本任务直接执行 .bat，改为经 VBS 隐藏启动并保留原有运行级别
+                success = changeTaskAction(false) || changeTaskAction(true);
+            }
         } else {
             // 依次尝试：最高权限直接创建 -> 当前权限创建 -> 请求管理员权限创建
             success = createTask(true, false) || createTask(false, false) || createTask(true, true);
         }
+        if (success)
+            writeTaskLauncherMarker();
         postToMainThread(guard, [success](WeChatOcrOptimize *self) {
             emit self->actionFinished(QStringLiteral("createTask"), success);
         });
@@ -378,17 +448,27 @@ bool WeChatOcrOptimize::createTask(bool highest, bool elevated)
     if (highest)
         arguments << QStringLiteral("/RL") << QStringLiteral("HIGHEST");
 
-    // 路径含空格时需要用引号包裹，任务计划程序才能识别完整路径
-    const QString script = disableScriptPath();
-    arguments << QStringLiteral("/TR")
-              << (script.contains(QLatin1Char(' ')) ? QStringLiteral("\"%1\"").arg(script) : script);
+    arguments << QStringLiteral("/TR") << taskLauncherCommand();
 
     DWORD exitCode = DWORD(-1);
     const bool started = runProcess(systemExecutable(QStringLiteral("schtasks.exe")), arguments,
-                                    QFileInfo(script).absolutePath(), elevated, &exitCode);
+                                    scriptDirPath(), elevated, &exitCode);
     const bool ok = started && exitCode == 0;
     qInfo() << "WeChatOcrOptimize: 创建登录任务计划" << (ok ? "成功" : "失败")
             << "highest =" << highest << "elevated =" << elevated << "exitCode =" << exitCode;
+    return ok;
+}
+
+bool WeChatOcrOptimize::changeTaskAction(bool elevated)
+{
+    const QStringList arguments{ QStringLiteral("/Change"), QStringLiteral("/TN"), taskName(),
+                                 QStringLiteral("/TR"), taskLauncherCommand() };
+    DWORD exitCode = DWORD(-1);
+    const bool started = runProcess(systemExecutable(QStringLiteral("schtasks.exe")), arguments,
+                                    scriptDirPath(), elevated, &exitCode);
+    const bool ok = started && exitCode == 0;
+    qInfo() << "WeChatOcrOptimize: 更新任务为 VBS 隐藏启动" << (ok ? "成功" : "失败")
+            << "elevated =" << elevated << "exitCode =" << exitCode;
     return ok;
 }
 
@@ -408,8 +488,10 @@ bool WeChatOcrOptimize::deleteTask(bool elevated)
 int WeChatOcrOptimize::runScript(const QString &scriptPath, bool elevated)
 {
     DWORD exitCode = DWORD(-1);
-    const bool started = runProcess(scriptPath, QStringList(), QFileInfo(scriptPath).absolutePath(),
-                                    elevated, &exitCode);
+    const QStringList arguments{ QStringLiteral("//B"), QStringLiteral("//NoLogo"),
+                                 hiddenLauncherPath(), scriptPath };
+    const bool started = runProcess(systemExecutable(QStringLiteral("wscript.exe")), arguments,
+                                    QFileInfo(scriptPath).absolutePath(), elevated, &exitCode);
     if (!started) {
         qWarning() << "WeChatOcrOptimize: 启动脚本失败" << scriptPath << "elevated =" << elevated;
         return -1;

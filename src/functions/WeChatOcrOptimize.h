@@ -36,6 +36,7 @@ private:
     static bool processRunning(const QString &exeName);
     static bool taskExists();
     static bool createTask(bool highest, bool elevated);
+    static bool changeTaskAction(bool elevated);
     static bool deleteTask(bool elevated);
     static int runScript(const QString &scriptPath, bool elevated);
     static bool runProcess(const QString &program, const QStringList &arguments,
