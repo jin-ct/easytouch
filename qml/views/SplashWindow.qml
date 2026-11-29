@@ -3,6 +3,7 @@ import QtQuick.Controls
 import Qt5Compat.GraphicalEffects
 import Functions 1.0
 import FluentUI
+import "../components/Control"
 
 Window {
     id: win
@@ -72,6 +73,7 @@ Window {
                 id: floatingTipsRow
                 anchors.centerIn: parent
                 spacing: 10
+                opacity: floatingTips.opacity
 
                 Text {
                     id: tipText
@@ -110,11 +112,11 @@ Window {
                         }
                     }
                 }
-            }
 
-            Behavior on opacity {
-                NumberAnimation {
-                    duration: 160
+                Behavior on opacity {
+                    OpacityAnimator {
+                        duration: 160
+                    }
                 }
             }
         }
@@ -144,7 +146,7 @@ Window {
                 color: "#363636"
             }
 
-            FluProgressBar {
+            MProgressBar {
                 width: 320
                 duration: 880
                 indeterminate: true
@@ -181,19 +183,19 @@ Window {
         }
 
         Behavior on opacity {
-            NumberAnimation {
+            OpacityAnimator {
                 duration: 160
-                onFinished: {
-                    if (opacity === 0)
+                onRunningChanged: {
+                    if (!running && main.opacity === 0) {
                         win.destroy()
+                    }
                 }
             }
         }
 
-        PropertyAnimation {
+        ScaleAnimator {
             id: mainAnimationScale
             target: main
-            property: "scale"
             from: 0.0
             to: 1.0
             duration: 260
@@ -202,18 +204,16 @@ Window {
                 floatingTips.visible = true
             }
         }
-        PropertyAnimation {
+        XAnimator {
             id: mainAnimationX
             target: main
-            property: "x"
             to: (Screen.width - main.width)/2
             duration: 260
             easing.type: Easing.InOutQuad
         }
-        PropertyAnimation {
+        YAnimator {
             id: mainAnimationY
             target: main
-            property: "y"
             to: (Screen.height - main.height)/2
             duration: 260
             easing.type: Easing.InOutQuad

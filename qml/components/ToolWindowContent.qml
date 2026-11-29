@@ -15,8 +15,8 @@ Item {
 
     property alias model: listView.model
     property bool isFolded: true
-    property double backgroundOpacity: 0.5
     property int windowAnimationDuration: 160
+    property int expandedHeight: 196
 
     property bool isLongPressing: false
     property bool isLongPressed: false
@@ -73,176 +73,178 @@ Item {
         }
 
         Behavior on scale {
-            NumberAnimation { duration: 88 }
+            ScaleAnimator { duration: 88 }
         }
     }
 
-    // 背景
-    Rectangle {
-        opacity: backgroundOpacity
-        width: parent.width
-        height: isFolded ? 0 : parent.height - 18
-        anchors.topMargin: 18
-        anchors.top: parent.top
-        radius: 8
-        color: "#f2f2f2"
-        border.color: "#cfcfcf"
+    Item {
+        id: drawerViewport
+        y: 26
+        width: root.width
+        height: root.expandedHeight - 26
         clip: true
 
-        // 按钮列表
-        ListView {
-            id: listView
-            opacity: backgroundOpacity
+        Item {
+            id: drawerMotion
+            y: root.isFolded ? -height : 0
+            width: parent.width
+            height: parent.height
 
-            anchors {
-                top: parent.top;
-                left: parent.left
-                right: parent.right
-                bottom: parent.bottom; bottomMargin: 6
+            Behavior on y {
+                YAnimator {
+                    duration: root.windowAnimationDuration
+                    easing.type: Easing.OutCubic
+                }
             }
 
-            clip: true
-            spacing: 2
-            model: model
-            interactive: true
+            Rectangle {
+                id: drawerBackground
+                anchors.fill: parent
+                radius: 8
+                color: "#f2f2f2"
+                border.color: "#cfcfcf"
+                clip: true
 
-            header: Rectangle { height: 36 }
-            delegate: Item {
-                height: 38
-                width: listView.width
+                // 按钮列表
+                ListView {
+                    id: listView
 
-                Rectangle {
-                    id: btn
-                    width: 42
-                    height: 38
-                    radius: 6
-                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors {
+                    // 背景从主图标中心滑出，列表内容从图标底部开始。
+                        top: parent.top; topMargin: 26
+                        left: parent.left
+                        right: parent.right
+                        bottom: parent.bottom; bottomMargin: 6
+                    }
 
-                    color: (model.checked && model.checkable) ? "#4f8cff" : "#ffffff"
-                    border.color: (model.checked && model.checkable) ? "#2f6fe0" : "#cfcfcf"
-                    border.width: 1
+                    clip: true
+                    spacing: 2
+                    model: model
+                    interactive: true
 
-                    Column {
-                        anchors.centerIn: parent
-                        spacing: 3
+                    header: Rectangle { height: 6 }
+                    delegate: Item {
+                        height: 38
+                        width: listView.width
 
-                        Image {
-                            width: 16; height: 16;
-                            source: model.icon
-                            mipmap:true
+                        Rectangle {
+                            id: btn
+                            width: 42
+                            height: 38
+                            radius: 6
                             anchors.horizontalCenter: parent.horizontalCenter
 
-                            MultiEffect {
-                                visible: model.checkable
+                            color: (model.checked && model.checkable) ? "#4f8cff" : "#ffffff"
+                            border.color: (model.checked && model.checkable) ? "#2f6fe0" : "#cfcfcf"
+                            border.width: 1
+
+                            Column {
+                                anchors.centerIn: parent
+                                spacing: 3
+
+                                Image {
+                                    width: 16; height: 16;
+                                    source: model.icon
+                                    mipmap:true
+                                    anchors.horizontalCenter: parent.horizontalCenter
+
+                                    MultiEffect {
+                                        visible: model.checkable
+                                        anchors.fill: parent
+                                        source: parent
+                                        colorization: 1.0
+                                        colorizationColor: (model.checked && model.checkable) ? "#ffffff" : "#525252"
+                                    }
+                                }
+
+                                Text {
+                                    text: model.text
+                                    font.pixelSize: 8
+                                    wrapMode: Text.NoWrap
+                                    color: (model.checked && model.checkable) ? "#ffffff" : "#2f2f2f"
+                                    horizontalAlignment: Text.AlignHCenter
+                                }
+                            }
+
+                            MouseArea {
                                 anchors.fill: parent
-                                source: parent
-                                colorization: 1.0
-                                colorizationColor: (model.checked && model.checkable) ? "#ffffff" : "#525252"
+                                onPressedChanged: {
+                                    btn.scale = pressed ? 0.94 : 1.0
+                                    if (pressed) {
+                                        isLongPressing = true
+                                        longPressingBtnIndex = index
+                                        longPressingBtnPoint =
+                                                {x: parent.mapToGlobal(0, 0).x + parent.width/2, y: parent.mapToGlobal(0, 0).y + parent.height/2}
+                                        longPressTimer.start()
+                                    } else {
+                                        isLongPressing = false
+                                    }
+                                }
+                                onClicked: {
+                                    if (isLongPressed) {
+                                        isLongPressed = false;
+                                        return
+                                    }
+                                    root.handleButtonTap(index, parent.mapToGlobal(0, 0).x + parent.width/2, parent.mapToGlobal(0, 0).y + parent.height/2)
+                                }
+                            }
+
+                            Behavior on scale {
+                                ScaleAnimator { duration: 88 }
                             }
                         }
-
-                        Text {
-                            text: model.text
-                            font.pixelSize: 8
-                            wrapMode: Text.NoWrap
-                            color: (model.checked && model.checkable) ? "#ffffff" : "#2f2f2f"
-                            horizontalAlignment: Text.AlignHCenter
+                    }
+                    footer: Rectangle { height: 16 }
+                    add: Transition {
+                        OpacityAnimator {
+                            from: 0
+                            to: 1
+                            duration: 160
+                            easing.type: Easing.OutCubic
+                        }
+                        ScaleAnimator {
+                            from: 0
+                            to: 1
+                            duration: 160
                         }
                     }
-
-                    MouseArea {
-                        anchors.fill: parent
-                        onPressedChanged: {
-                            btn.scale = pressed ? 0.94 : 1.0
-                            if (pressed) {
-                                isLongPressing = true
-                                longPressingBtnIndex = index
-                                longPressingBtnPoint =
-                                        {x: parent.mapToGlobal(0, 0).x + parent.width/2, y: parent.mapToGlobal(0, 0).y + parent.height/2}
-                                longPressTimer.start()
-                            } else {
-                                isLongPressing = false
-                            }
+                    remove: Transition {
+                        OpacityAnimator {
+                            from: 1
+                            to: 0
+                            duration: 160
                         }
-                        onClicked: {
-                            if (isLongPressed) {
-                                isLongPressed = false;
-                                return
-                            }
-                            root.handleButtonTap(index, parent.mapToGlobal(0, 0).x + parent.width/2, parent.mapToGlobal(0, 0).y + parent.height/2)
+                        ScaleAnimator {
+                            from: 1
+                            to: 0.6
+                            duration: 160
                         }
                     }
+                    displaced: Transition {
+                        YAnimator {
+                            duration: 160
+                            easing.type: Easing.OutCubic
+                        }
+                    }
+                    onDragStarted: drag()
+                }
 
-                    Behavior on scale {
-                        NumberAnimation { duration: 88 }
+                // 底部渐变遮罩
+                Rectangle {
+                    height: 30
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.bottom: parent.bottom
+                    radius: 8
+
+                    gradient: Gradient {
+                        GradientStop { position: 0.0; color: "#00000000" }
+                        GradientStop { position: 0.8; color: "#f2f2f2" }
+                        GradientStop { position: 1.0; color: "#f2f2f2" }
                     }
                 }
             }
-            footer: Rectangle { height: 16 }
-            add: Transition {
-                NumberAnimation {
-                    properties: "opacity"
-                    from: 0
-                    to: 1
-                    duration: 160
-                    easing.type: Easing.OutCubic
-                }
-                NumberAnimation {
-                    property: "scale"
-                    from: 0
-                    to: 1
-                    duration: 160
-                }
-            }
-            remove: Transition {
-                ParallelAnimation {
-                    NumberAnimation {
-                        property: "opacity"
-                        from: 1
-                        to: 0
-                        duration: 160
-                    }
-                    NumberAnimation {
-                        property: "scale"
-                        from: 1
-                        to: 0.6
-                        duration: 160
-                    }
-                }
-            }
-            displaced: Transition {
-                NumberAnimation {
-                    properties: "y"
-                    duration: 160
-                    easing.type: Easing.OutCubic
-                }
-            }
-            onDragStarted: drag()
         }
-
-        // 底部渐变遮罩
-        Rectangle {
-            opacity: backgroundOpacity
-            height: 30
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.bottom: parent.bottom
-            radius: 8
-
-            gradient: Gradient {
-                GradientStop { position: 0.0; color: "#00000000" }
-                GradientStop { position: 0.8; color: "#f2f2f2" }
-                GradientStop { position: 1.0; color: "#f2f2f2" }
-            }
-        }
-
-        Behavior on height {
-            NumberAnimation { duration: windowAnimationDuration }
-        }
-    }
-
-    Behavior on backgroundOpacity {
-        NumberAnimation { duration: windowAnimationDuration }
     }
 
     function handleButtonTap(index, pointX, pointY) {

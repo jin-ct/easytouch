@@ -59,8 +59,6 @@ Item {
         if (Config.settings.data.ToolBar.StayTopEnhanced)
             ensureWindowOnTopTimer.start()
         if (Config.settings.data.ToolBar.AutoShowBtns) {
-            rightContent.backgroundOpacity = 1
-            leftContent.backgroundOpacity = 1
             rightContent.isFolded = false
             leftContent.isFolded = false
         }
@@ -305,6 +303,7 @@ Item {
             window: rightWindow
             model: toolModel
             windowAnimationDuration: root.windowAnimationDuration
+            expandedHeight: root.windowHeight
 
             onButtonTriggered: (idStr, checked, perState, pointX, pointY) => {
                 handleButtonTriggered(idStr, checked, perState, pointX, pointY)
@@ -319,8 +318,6 @@ Item {
             onIsFoldedChanged: {
                 root.rightWindowHeight = isFolded ? windowFoldedHeight : windowHeight
                 handleWindowHeightChange(rightWindow.height, root.rightWindowHeight, true)
-                height = rightWindowHeight
-                backgroundOpacity = isFolded ? 0.5 : 1
                 if (Config.settings.data.ToolBar.AutoHideBtns && !isFolded) {
                     // 52为主图标直径，主图标区域也触发
                     var rect = Qt.rect(rightWindow.x, rightWindow.y + 52, rightWindow.width, rightWindow.height - 52)
@@ -345,6 +342,7 @@ Item {
             window: leftWindow
             model: toolModel
             windowAnimationDuration: root.windowAnimationDuration
+            expandedHeight: root.windowHeight
 
             onButtonTriggered: (idStr, checked, perState, pointX, pointY) => {
                 handleButtonTriggered(idStr, checked, perState, pointX, pointY)
@@ -359,8 +357,6 @@ Item {
             onIsFoldedChanged: {
                 root.leftWindowHeight = isFolded ? windowFoldedHeight : windowHeight
                 handleWindowHeightChange(leftWindow.height, root.leftWindowHeight, false)
-                height = leftWindowHeight
-                backgroundOpacity = isFolded ? 0.5 : 1
                 if (Config.settings.data.ToolBar.AutoHideBtns && !isFolded) {
                     // 52为主图标直径，主图标区域也触发
                     var rect = Qt.rect(leftWindow.x, leftWindow.y + 52, leftWindow.width, leftWindow.height - 52)
@@ -370,7 +366,7 @@ Item {
         }
     }
 
-    // 动画
+    // 窗口整体透明度动画
     PropertyAnimation {
         id: leftWindowOpacity
         target: leftWindow
@@ -379,30 +375,23 @@ Item {
 
         function rise(isFast = false) {
             if (leftWindow.opacity === windowOpacity) return
-            if (isFast)
-                duration = 150
-            else
-                duration = 1500
+            duration = isFast ? 150 : 1500
             from = windowLowOpacity
             to = windowOpacity
             start()
         }
         function drop(isFast = false) {
             if (leftWindow.opacity !== windowOpacity) return
-            if (isFast)
-                duration = 150
-            else
-                duration = 1500
+            duration = isFast ? 150 : 1500
             from = windowOpacity
             to = windowLowOpacity
             start()
         }
         function change(isFast = false) {
-            if (leftWindow.opacity === windowOpacity) {
+            if (leftWindow.opacity === windowOpacity)
                 drop(isFast)
-            } else {
+            else
                 rise(isFast)
-            }
         }
     }
     PropertyAnimation {
@@ -413,30 +402,23 @@ Item {
 
         function rise(isFast = false) {
             if (rightWindow.opacity === windowOpacity) return
-            if (isFast)
-                duration = 150
-            else
-                duration = 1500
+            duration = isFast ? 150 : 1500
             from = windowLowOpacity
             to = windowOpacity
             start()
         }
         function drop(isFast = false) {
             if (rightWindow.opacity !== windowOpacity) return
-            if (isFast)
-                duration = 150
-            else
-                duration = 1500
+            duration = isFast ? 150 : 1500
             from = windowOpacity
             to = windowLowOpacity
             start()
         }
         function change(isFast = false) {
-            if (rightWindow.opacity === windowOpacity) {
+            if (rightWindow.opacity === windowOpacity)
                 drop(isFast)
-            } else {
+            else
                 rise(isFast)
-            }
         }
     }
 
@@ -455,19 +437,37 @@ Item {
     }
 
     // 工具函数
-    Timer {id: timer}
-    function setTimeout(cb, delayTime) {
-       timer.interval = delayTime;
-       timer.repeat = false;
-       timer.triggered.connect(cb);
-       timer.restart();
+    Timer {
+        id: timer
+        repeat: false
+        property var callback
+        onTriggered: {
+            const cb = callback
+            callback = null
+            if (cb)
+                cb()
+        }
     }
-    Timer {id: timer_2}
+    function setTimeout(cb, delayTime) {
+        timer.interval = delayTime
+        timer.callback = cb
+        timer.restart()
+    }
+    Timer {
+        id: timer_2
+        repeat: false
+        property var callback
+        onTriggered: {
+            const cb = callback
+            callback = null
+            if (cb)
+                cb()
+        }
+    }
     function setTimeout_2(cb, delayTime) {
-       timer_2.interval = delayTime;
-       timer_2.repeat = false;
-       timer_2.triggered.connect(cb);
-       timer_2.restart();
+        timer_2.interval = delayTime
+        timer_2.callback = cb
+        timer_2.restart()
     }
     function handleWindowHeightChange(from, to, isRightWindows) {
         if (to > from) {
@@ -556,7 +556,7 @@ Item {
     }
 
     function handleButtonTriggered(idStr, checked, perState, pointX, pointY) {
-        console.log("funBtnTriggered, idStr =", idStr, ", checked =", checked, ", pointX =", pointX, ", pointY =", pointY)
+        // console.log("funBtnTriggered, idStr =", idStr, ", checked =", checked, ", pointX =", pointX, ", pointY =", pointY)
         // 提升窗口透明度 (保存批注时不提升)
         if (idStr !== "savePen")
             riseWindows(true)
