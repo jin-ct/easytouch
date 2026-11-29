@@ -112,7 +112,6 @@ void WINAPI LaunchingMonitor::WinEventCallback(
     if (idObject != OBJID_WINDOW) return;
     if (idChild != CHILDID_SELF) return;
     if (!hwnd) return;
-    if (!IsTopLevelMainWindowCandidate(hwnd)) return;
 
     DWORD pid = 0;
     GetWindowThreadProcessId(hwnd, &pid);
